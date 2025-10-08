@@ -5,5 +5,9 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     port: 3000
+  },
+  base: './',
+  build: {
+    assetsDir: 'assets'
   }
 })
