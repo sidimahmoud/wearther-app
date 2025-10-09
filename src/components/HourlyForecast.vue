@@ -43,7 +43,7 @@
 </template>
 
 <script>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
 export default {
   name: 'HourlyForecast',
@@ -60,7 +60,7 @@ export default {
   emits: ['day-change'],
   setup(props, { emit }) {
     const showDayDropdown = ref(false)
-    const selectedDay = ref('Tuesday')
+    const selectedDay = ref('')
 
     const availableDays = computed(() => {
       return Object.keys(props.forecast)
@@ -69,6 +69,12 @@ export default {
     const currentDayHours = computed(() => {
       return props.forecast[selectedDay.value] || []
     })
+
+    const setInitialDay = () => {
+      if (availableDays.value.length > 0) {
+        selectedDay.value = availableDays.value[0]
+      }
+    }
 
     const toggleDayDropdown = () => {
       showDayDropdown.value = !showDayDropdown.value
@@ -79,6 +85,26 @@ export default {
       showDayDropdown.value = false
       emit('day-change', day)
     }
+
+    watch(() => props.forecast, () => {
+      if (Object.keys(props.forecast).length > 0 && !selectedDay.value) {
+        setInitialDay()
+      }
+    }, { immediate: true })
+
+    const handleClickOutside = (event) => {
+      if (!event.target.closest('.day-selector')) {
+        showDayDropdown.value = false
+      }
+    }
+
+    onMounted(() => {
+      document.addEventListener('click', handleClickOutside)
+    })
+
+    onUnmounted(() => {
+      document.removeEventListener('click', handleClickOutside)
+    })
 
     const getWeatherIcon = (iconCode) => {
       const iconMap = {
@@ -102,7 +128,9 @@ export default {
       currentDayHours,
       toggleDayDropdown,
       selectDay,
-      getWeatherIcon
+      getWeatherIcon,
+      setInitialDay,
+      handleClickOutside
     }
   }
 }
